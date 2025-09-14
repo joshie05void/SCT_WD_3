@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Tic-Tac-Toe</title>
+    <style>
+        /* --- Basic CSS --- */
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        h1 {
+            color: #333;
+        }
+        
+        /* Controls for game mode */
+        .controls {
+            margin-bottom: 20px;
+        }
+
+        .controls label {
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        
+        .controls select {
+            padding: 5px;
+            font-size: 14px;
+        }
+
+        /* The game board table */
+        #game-board {
+            margin: 20px auto;
+            border-collapse: collapse; /* Makes the borders clean */
+        }
+
+        /* The cells of the table */
+        .cell {
+            width: 80px;
+            height: 80px;
+            border: 2px solid black;
+            font-size: 40px;
+            text-align: center;
+            vertical-align: middle;
+            cursor: pointer;
+        }
+
+        /* The message area for status updates */
+        #status-display {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        /* The restart button */
+        #restart-button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>Tic-Tac-Toe</h1>
+
+    <div class="controls">
+        <label for="game-mode">Choose Mode:</label>
+        <select id="game-mode">
+            <option value="pvp">Player vs Player</option>
+            <option value="pvc">Player vs Computer</option>
+        </select>
+    </div>
+
+    <div id="status-display">Player X's turn</div>
+
+    <table id="game-board">
+        <tr>
+            <td class="cell" data-index="0"></td>
+            <td class="cell" data-index="1"></td>
+            <td class="cell" data-index="2"></td>
+        </tr>
+        <tr>
+            <td class="cell" data-index="3"></td>
+            <td class="cell" data-index="4"></td>
+            <td class="cell" data-index="5"></td>
+        </tr>
+        <tr>
+            <td class="cell" data-index="6"></td>
+            <td class="cell" data-index="7"></td>
+            <td class="cell" data-index="8"></td>
+        </tr>
+    </table>
+
+    <button id="restart-button">Restart Game</button>
+
+    <script>
+        // --- Beginner-Friendly JavaScript ---
+
+        // Get all the important elements from the HTML
+        const statusDisplay = document.getElementById('status-display');
+        const restartButton = document.getElementById('restart-button');
+        const cells = document.querySelectorAll('.cell');
+        const gameModeSelect = document.getElementById('game-mode');
+
+        // Game variables
+        let gameActive = true;
+        let currentPlayer = 'X';
+        let boardState = ["", "", "", "", "", "", "", "", ""];
+        let gameMode = "pvp"; // Default mode
+
+        // All possible ways to win
+        const winningConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8],
+            [0, 3, 6], [1, 4, 7], [2, 5, 8],
+            [0, 4, 8], [2, 4, 6]
+        ];
+
+        // This function is called whenever a cell is clicked
+        function handleCellClick(event) {
+            const clickedCell = event.target;
+            const cellIndex = parseInt(clickedCell.getAttribute('data-index'));
+
+            // If the cell is already filled or the game is over, do nothing
+            if (boardState[cellIndex] !== "" || !gameActive) {
+                return;
+            }
+
+            // Place the current player's mark (X or O) in the cell
+            placeMark(cellIndex, currentPlayer);
+
+            // Check if the game has been won or if it's a draw
+            if (checkResult()) {
+                return; // Stop if the game is over
+            }
+            
+            // Switch to the other player
+            switchPlayer();
+
+            // If it's Player vs Computer mode and now the computer's turn
+            if (gameMode === "pvc" && currentPlayer === "O" && gameActive) {
+                // Add a small delay so the computer's move doesn't feel instant
+                setTimeout(computerMove, 500);
+            }
+        }
+        
+        // This function places a mark and updates the board
+        function placeMark(index, player) {
+            boardState[index] = player;
+            cells[index].innerHTML = player;
+        }
+
+        // This function switches the player
+        function switchPlayer() {
+            currentPlayer = currentPlayer === "X" ? "O" : "X";
+            statusDisplay.innerHTML = `Player ${currentPlayer}'s turn`;
+        }
+        
+        // The computer makes its move
+        function computerMove() {
+            let availableCells = [];
+            // Find all empty cells
+            for(let i = 0; i < boardState.length; i++) {
+                if (boardState[i] === "") {
+                    availableCells.push(i);
+                }
+            }
+            
+            // Pick a random empty cell
+            const randomIndex = Math.floor(Math.random() * availableCells.length);
+            const computerCellIndex = availableCells[randomIndex];
+
+            // Place the computer's mark
+            placeMark(computerCellIndex, "O");
+
+            // Check if the computer won
+            if (checkResult()) {
+                return;
+            }
+
+            // Switch back to the human player
+            switchPlayer();
+        }
+
+        // This function checks if there's a winner or a draw
+        function checkResult() {
+            let roundWon = false;
+            for (let i = 0; i < winningConditions.length; i++) {
+                const winCondition = winningConditions[i];
+                let a = boardState[winCondition[0]];
+                let b = boardState[winCondition[1]];
+                let c = boardState[winCondition[2]];
+                if (a === '' || b === '' || c === '') {
+                    continue;
+                }
+                if (a === b && b === c) {
+                    roundWon = true;
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                statusDisplay.innerHTML = `Player ${currentPlayer} has won!`;
+                gameActive = false;
+                return true;
+            }
+
+            let roundDraw = !boardState.includes("");
+            if (roundDraw) {
+                statusDisplay.innerHTML = `Game ended in a draw!`;
+                gameActive = false;
+                return true;
+            }
+            return false;
+        }
+
+        // This function resets the game to the beginning
+        function restartGame() {
+            gameActive = true;
+            currentPlayer = 'X';
+            boardState = ["", "", "", "", "", "", "", "", ""];
+            statusDisplay.innerHTML = `Player ${currentPlayer}'s turn`;
+            cells.forEach(cell => cell.innerHTML = "");
+        }
+        
+        // Function to handle changing the game mode
+        function handleModeChange() {
+            gameMode = gameModeSelect.value;
+            restartGame();
+        }
+
+        // Add the click listeners to the cells and the buttons
+        cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+        restartButton.addEventListener('click', restartGame);
+        gameModeSelect.addEventListener('change', handleModeChange);
+
+    </script>
+</body>
+</html>
